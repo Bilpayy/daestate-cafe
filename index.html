@@ -1,0 +1,1816 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>D'aestate Café — Mobile Ordering & Wayfinding</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --sage: #87a37b;
+        --sage-dark: #6e8b63;
+        --sage-light: #e8efe5;
+        --cream: #faf7f2;
+        --beige: #d8c3b0;
+        --beige-dark: #c2a892;
+        --text-dark: #2c3529;
+        --text-muted: #6e776b;
+        --white: #ffffff;
+        --danger: #d9534f;
+        --shadow: 0 8px 24px rgba(44, 53, 41, 0.08);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: "Poppins", sans-serif;
+      }
+
+      body {
+        background-color: #233822; /* Background hijau tua seperti canvas Figma */
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        padding: 16px;
+      }
+
+      /* Mobile Frame */
+      .phone-frame {
+        width: 100%;
+        max-width: 390px;
+        height: 812px;
+        background-color: var(--cream);
+        border-radius: 36px;
+        overflow: hidden;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        border: 6px solid #1a2419;
+      }
+
+      /* Screen Management */
+      .screen {
+        display: none;
+        flex-direction: column;
+        height: 100%;
+        overflow-y: auto;
+        padding-bottom: 80px;
+        animation: fadeIn 0.25s ease;
+      }
+
+      .screen.active {
+        display: flex;
+      }
+
+      .screen.no-nav {
+        padding-bottom: 24px;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(4px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* Hide scrollbar */
+      .screen::-webkit-scrollbar {
+        width: 4px;
+      }
+      .screen::-webkit-scrollbar-thumb {
+        background: rgba(135, 163, 123, 0.4);
+        border-radius: 4px;
+      }
+
+      /* ================= ONBOARDING & AUTH ================= */
+      .intro-bg {
+        background-color: var(--sage);
+        color: var(--white);
+        justify-content: space-between;
+        align-items: center;
+        text-align: center;
+        padding: 48px 28px 36px;
+      }
+
+      .logo-title {
+        font-size: 32px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+      }
+
+      .logo-sub {
+        font-size: 16px;
+        font-weight: 300;
+        margin-top: -6px;
+        opacity: 0.95;
+      }
+
+      .intro-img-circle {
+        width: 190px;
+        height: 190px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 6px solid rgba(255, 255, 255, 0.25);
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+      }
+
+      .dots {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        margin: 16px 0;
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.4);
+      }
+
+      .dot.active {
+        width: 20px;
+        border-radius: 10px;
+        background: var(--white);
+      }
+
+      .btn {
+        width: 100%;
+        padding: 13px 20px;
+        border: none;
+        border-radius: 25px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: 0.2s;
+      }
+
+      .btn-beige {
+        background-color: var(--beige);
+        color: var(--text-dark);
+      }
+      .btn-beige:hover {
+        background-color: var(--beige-dark);
+      }
+
+      .btn-white {
+        background-color: var(--white);
+        color: var(--sage-dark);
+      }
+
+      .btn-sage {
+        background-color: var(--sage);
+        color: var(--white);
+      }
+      .btn-sage:hover {
+        background-color: var(--sage-dark);
+      }
+
+      .btn-outline {
+        background: transparent;
+        border: 1.5px solid var(--sage);
+        color: var(--sage-dark);
+      }
+
+      /* Auth Layout */
+      .auth-header {
+        background-color: var(--sage);
+        color: var(--white);
+        padding: 28px 24px 48px;
+        border-bottom-left-radius: 32px;
+        border-bottom-right-radius: 32px;
+      }
+
+      .auth-card {
+        background: var(--cream);
+        margin: -28px 20px 0;
+        padding: 24px 20px;
+        border-radius: 24px;
+        box-shadow: var(--shadow);
+      }
+
+      .input-group {
+        margin-bottom: 14px;
+        text-align: left;
+      }
+
+      .input-group label {
+        display: block;
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-bottom: 4px;
+      }
+
+      .input-field {
+        width: 100%;
+        padding: 12px 16px;
+        border-radius: 20px;
+        border: 1px solid #e5ddd3;
+        background-color: #f2ebe3;
+        font-size: 13px;
+        color: var(--text-dark);
+        outline: none;
+      }
+
+      .input-field:focus {
+        border-color: var(--sage);
+        background-color: var(--white);
+      }
+
+      /* ================= APP HEADER ================= */
+      .app-header {
+        background-color: var(--sage);
+        color: var(--white);
+        padding: 18px 20px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom-left-radius: 24px;
+        border-bottom-right-radius: 24px;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+      }
+
+      .header-icon-btn {
+        background: rgba(255, 255, 255, 0.2);
+        border: none;
+        color: var(--white);
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        position: relative;
+        font-size: 16px;
+      }
+
+      .cart-badge {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        background-color: #e06d53;
+        color: white;
+        font-size: 10px;
+        font-weight: 700;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* ================= HOME & MENU ================= */
+      .content-pad {
+        padding: 16px 20px;
+      }
+
+      .search-box {
+        display: flex;
+        align-items: center;
+        background: var(--white);
+        border-radius: 20px;
+        padding: 10px 16px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+        margin-bottom: 14px;
+        gap: 8px;
+      }
+
+      .search-box input {
+        border: none;
+        outline: none;
+        width: 100%;
+        font-size: 13px;
+        background: transparent;
+      }
+
+      .category-pills {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        margin-bottom: 18px;
+        padding-bottom: 4px;
+      }
+
+      .pill {
+        padding: 6px 16px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 500;
+        border: 1px solid #dce3d9;
+        background: var(--white);
+        color: var(--text-muted);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .pill.active {
+        background: var(--sage);
+        color: var(--white);
+        border-color: var(--sage);
+      }
+
+      .section-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+
+      .section-row h3 {
+        font-size: 15px;
+        color: var(--text-dark);
+        font-weight: 600;
+      }
+
+      .fav-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+
+      .fav-card {
+        background: var(--white);
+        border-radius: 20px;
+        padding: 10px;
+        box-shadow: var(--shadow);
+        text-align: center;
+        position: relative;
+        cursor: pointer;
+        transition: transform 0.15s;
+      }
+
+      .fav-card:hover {
+        transform: translateY(-2px);
+      }
+
+      .fav-card img {
+        width: 100%;
+        height: 100px;
+        object-fit: cover;
+        border-radius: 14px;
+        margin-bottom: 8px;
+      }
+
+      .fav-card h4 {
+        font-size: 13px;
+        color: var(--text-dark);
+        margin-bottom: 2px;
+      }
+
+      .price-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 6px;
+        padding: 0 4px;
+      }
+
+      .price-tag {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--sage-dark);
+      }
+
+      .add-mini-btn {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: var(--sage);
+        color: white;
+        border: none;
+        font-size: 16px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .list-card {
+        background: var(--white);
+        border-radius: 18px;
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 10px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+        cursor: pointer;
+      }
+
+      .list-card img {
+        width: 64px;
+        height: 64px;
+        border-radius: 14px;
+        object-fit: cover;
+      }
+
+      .list-info {
+        flex: 1;
+      }
+      .list-info h4 {
+        font-size: 13px;
+        color: var(--text-dark);
+      }
+      .list-info p {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      /* ================= DETAILS MENU ================= */
+      .detail-hero {
+        position: relative;
+        height: 250px;
+      }
+
+      .detail-hero img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .detail-top-actions {
+        position: absolute;
+        top: 16px;
+        left: 16px;
+        right: 16px;
+        display: flex;
+        justify-content: space-between;
+      }
+
+      .circle-glass {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.88);
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        cursor: pointer;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+      }
+
+      .detail-body {
+        background: var(--cream);
+        border-top-left-radius: 28px;
+        border-top-right-radius: 28px;
+        margin-top: -24px;
+        padding: 24px 20px;
+        position: relative;
+        flex: 1;
+      }
+
+      .meta-badges {
+        display: flex;
+        justify-content: space-around;
+        background: var(--white);
+        padding: 12px;
+        border-radius: 16px;
+        margin: 16px 0;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+        font-size: 12px;
+        color: var(--text-dark);
+      }
+
+      /* ================= CART & ORDER SUMMARY ================= */
+      .qty-control {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--sage-light);
+        padding: 4px 10px;
+        border-radius: 20px;
+      }
+
+      .qty-btn {
+        border: none;
+        background: var(--sage);
+        color: white;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        cursor: pointer;
+        font-weight: 700;
+      }
+
+      .option-box {
+        background: var(--white);
+        padding: 14px;
+        border-radius: 16px;
+        margin-bottom: 12px;
+        border: 1.5px solid #e5ece2;
+      }
+
+      .radio-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 0;
+        font-size: 13px;
+        cursor: pointer;
+      }
+
+      /* ================= FIND US / LOCATION ================= */
+      .map-mock {
+        background: linear-gradient(135deg, #dce8d5 0%, #c6d8be 100%);
+        height: 210px;
+        border-radius: 20px;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid var(--white);
+        box-shadow: var(--shadow);
+        margin-bottom: 16px;
+      }
+
+      .map-grid-lines {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(
+            to right,
+            rgba(255, 255, 255, 0.4) 1px,
+            transparent 1px
+          ),
+          linear-gradient(
+            to bottom,
+            rgba(255, 255, 255, 0.4) 1px,
+            transparent 1px
+          );
+        background-size: 28px 28px;
+      }
+
+      .social-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 12px;
+      }
+
+      /* ================= PROFILE & STAFF DASHBOARD ================= */
+      .menu-row-item {
+        background: var(--white);
+        padding: 14px 16px;
+        border-radius: 14px;
+        margin-bottom: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 13px;
+        color: var(--text-dark);
+        cursor: pointer;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+      }
+
+      .status-badge {
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .status-preparing {
+        background: #fff3cd;
+        color: #856404;
+      }
+      .status-ready {
+        background: #d4edda;
+        color: #155724;
+      }
+
+      /* ================= BOTTOM NAVIGATION ================= */
+      .bottom-nav {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 68px;
+        background-color: var(--sage);
+        display: none;
+        justify-content: space-around;
+        align-items: center;
+        border-top-left-radius: 24px;
+        border-top-right-radius: 24px;
+        padding: 0 10px;
+        z-index: 20;
+      }
+
+      .bottom-nav.visible {
+        display: flex;
+      }
+
+      .nav-item {
+        background: none;
+        border: none;
+        color: rgba(255, 255, 255, 0.75);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        font-size: 11px;
+        gap: 3px;
+        cursor: pointer;
+        padding: 6px 12px;
+        border-radius: 16px;
+      }
+
+      .nav-item.active {
+        color: var(--white);
+        background: rgba(255, 255, 255, 0.18);
+        font-weight: 600;
+      }
+
+      /* Toast System Feedback */
+      .toast {
+        position: absolute;
+        top: 76px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #2c3529;
+        color: #ffffff;
+        padding: 10px 18px;
+        border-radius: 20px;
+        font-size: 12px;
+        z-index: 99;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+        white-space: nowrap;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+      }
+
+      .toast.show {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="phone-frame">
+      <!-- System Feedback Toast -->
+      <div id="toast" class="toast">Item added to cart!</div>
+
+      <!-- ==================== 1. INTRO SLIDES ==================== -->
+      <div id="screen-intro1" class="screen intro-bg no-nav active">
+        <div></div>
+        <div>
+          <div class="logo-title">D'aestate</div>
+          <div class="logo-sub">café • Changlun</div>
+          <p style="font-size: 12px; opacity: 0.85; margin-top: 12px">
+            Calm breakfast & peaceful atmosphere
+          </p>
+        </div>
+        <div style="width: 100%">
+          <div class="dots">
+            <span class="dot active"></span><span class="dot"></span
+            ><span class="dot"></span>
+          </div>
+          <button class="btn btn-beige" onclick="goScreen('screen-intro2')">
+            Next
+          </button>
+        </div>
+      </div>
+
+      <div id="screen-intro2" class="screen intro-bg no-nav">
+        <div style="font-weight: 600; font-size: 15px">D'aestate Café</div>
+        <div>
+          <img
+            class="intro-img-circle"
+            src="https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=400&q=80"
+            alt="Coffee"
+          />
+          <h3 style="margin-top: 20px; font-size: 18px">
+            Delicious Food and Drinks
+          </h3>
+          <p style="font-size: 12px; opacity: 0.9; margin-top: 6px">
+            Order your favorite meals and find the best drinks and food easily.
+          </p>
+        </div>
+        <div style="width: 100%">
+          <div class="dots">
+            <span class="dot"></span><span class="dot active"></span
+            ><span class="dot"></span>
+          </div>
+          <button class="btn btn-beige" onclick="goScreen('screen-intro3')">
+            Get Started
+          </button>
+        </div>
+      </div>
+
+      <div id="screen-intro3" class="screen intro-bg no-nav">
+        <div style="font-weight: 600; font-size: 15px">D'aestate Café</div>
+        <div>
+          <img
+            class="intro-img-circle"
+            src="https://images.unsplash.com/photo-1525351484163-7529414342d8?auto=format&fit=crop&w=400&q=80"
+            alt="Toast"
+          />
+          <h3 style="margin-top: 20px; font-size: 18px">
+            All Your Favorite Foods
+          </h3>
+          <p style="font-size: 12px; opacity: 0.9; margin-top: 6px">
+            Skip the queue, check waiting time, and navigate directly to our
+            café.
+          </p>
+        </div>
+        <div
+          style="width: 100%; display: flex; flex-direction: column; gap: 10px"
+        >
+          <div class="dots">
+            <span class="dot"></span><span class="dot"></span
+            ><span class="dot active"></span>
+          </div>
+          <button class="btn btn-beige" onclick="goScreen('screen-login')">
+            Continue (Login)
+          </button>
+          <button class="btn btn-white" onclick="goScreen('screen-signup')">
+            Sign Up
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== 2. LOGIN & SIGN UP ==================== -->
+      <div id="screen-login" class="screen no-nav">
+        <div class="auth-header">
+          <button
+            onclick="goScreen('screen-intro3')"
+            style="
+              background: none;
+              border: none;
+              color: white;
+              font-size: 18px;
+              cursor: pointer;
+            "
+          >
+            ←
+          </button>
+          <h2 style="margin-top: 10px">Hello..</h2>
+          <p style="font-size: 12px; opacity: 0.9">Welcome to D'aestate Café</p>
+        </div>
+        <div class="auth-card">
+          <h3 style="margin-bottom: 14px; color: var(--text-dark)">Login</h3>
+          <div class="input-group">
+            <label>Email</label>
+            <input
+              id="login-email"
+              type="email"
+              class="input-field"
+              value="groupone@gmail.com"
+            />
+          </div>
+          <div class="input-group">
+            <label>Password</label>
+            <input type="password" class="input-field" value="••••••••" />
+          </div>
+          <button
+            class="btn btn-beige"
+            style="margin-top: 6px"
+            onclick="loginAs('customer')"
+          >
+            Login as Customer
+          </button>
+          <button
+            class="btn btn-outline"
+            style="margin-top: 10px"
+            onclick="loginAs('staff')"
+          >
+            Login as Staff / Shop Owner
+          </button>
+          <p
+            style="
+              text-align: center;
+              font-size: 12px;
+              margin-top: 16px;
+              color: var(--text-muted);
+            "
+          >
+            Don't have an account?
+            <a
+              href="#"
+              onclick="goScreen('screen-signup')"
+              style="color: var(--sage-dark); font-weight: 600"
+              >Sign up</a
+            >
+          </p>
+        </div>
+      </div>
+
+      <div id="screen-signup" class="screen no-nav">
+        <div class="auth-header">
+          <button
+            onclick="goScreen('screen-login')"
+            style="
+              background: none;
+              border: none;
+              color: white;
+              font-size: 18px;
+              cursor: pointer;
+            "
+          >
+            ←
+          </button>
+          <h2 style="margin-top: 10px">Sign Up</h2>
+          <p style="font-size: 12px; opacity: 0.9">
+            Create account and choose your favorite menu
+          </p>
+        </div>
+        <div class="auth-card">
+          <div class="input-group">
+            <label>Name</label>
+            <input
+              type="text"
+              class="input-field"
+              placeholder="Your name"
+              value="GroupOneRawr"
+            />
+          </div>
+          <div class="input-group">
+            <label>Email</label>
+            <input
+              type="email"
+              class="input-field"
+              placeholder="Your email"
+              value="groupone@gmail.com"
+            />
+          </div>
+          <div class="input-group">
+            <label>Password</label>
+            <input type="password" class="input-field" value="••••••••" />
+          </div>
+          <button class="btn btn-beige" onclick="loginAs('customer')">
+            Register
+          </button>
+          <p
+            style="
+              text-align: center;
+              font-size: 12px;
+              margin-top: 14px;
+              color: var(--text-muted);
+            "
+          >
+            Already have an account?
+            <a
+              href="#"
+              onclick="goScreen('screen-login')"
+              style="color: var(--sage-dark); font-weight: 600"
+              >Sign in</a
+            >
+          </p>
+        </div>
+      </div>
+
+      <!-- ==================== 3. HOME / MENU ==================== -->
+      <div id="screen-home" class="screen">
+        <div class="app-header">
+          <button
+            class="header-icon-btn"
+            onclick="switchTab('screen-location')"
+            title="Find Us"
+          >
+            📍
+          </button>
+          <div style="font-weight: 600; font-size: 16px">D'aestate Café</div>
+          <button class="header-icon-btn" onclick="goScreen('screen-cart')">
+            🛒 <span id="cart-count-home" class="cart-badge">0</span>
+          </button>
+        </div>
+
+        <div class="content-pad">
+          <div class="search-box">
+            <span>🔍</span>
+            <input
+              id="search-input"
+              type="text"
+              placeholder="Search breakfast or drinks..."
+              oninput="renderMenu()"
+            />
+          </div>
+
+          <div class="category-pills">
+            <button class="pill active" onclick="setCategory('All', this)">
+              All
+            </button>
+            <button class="pill" onclick="setCategory('Food', this)">
+              Food
+            </button>
+            <button class="pill" onclick="setCategory('Drinks', this)">
+              Drinks
+            </button>
+            <button class="pill" onclick="setCategory('Ice', this)">Ice</button>
+          </div>
+
+          <div class="section-row">
+            <h3>Favorite Menu</h3>
+            <span
+              style="font-size: 12px; color: var(--sage-dark); cursor: pointer"
+              onclick="switchTab('screen-favorite')"
+              >View all</span
+            >
+          </div>
+
+          <div id="favorite-grid" class="fav-grid"></div>
+
+          <div class="section-row">
+            <h3>Others Menu</h3>
+          </div>
+
+          <div id="others-list"></div>
+        </div>
+      </div>
+
+      <!-- ==================== 4. DETAILS MENU ==================== -->
+      <div id="screen-details" class="screen no-nav">
+        <div class="detail-hero">
+          <img id="detail-img" src="" alt="Menu Item" />
+          <div class="detail-top-actions">
+            <button class="circle-glass" onclick="switchTab('screen-home')">
+              ←
+            </button>
+            <button
+              id="detail-fav-btn"
+              class="circle-glass"
+              onclick="toggleDetailFav()"
+            >
+              🤍
+            </button>
+          </div>
+        </div>
+
+        <div class="detail-body">
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: flex-start;
+            "
+          >
+            <div>
+              <h2
+                id="detail-name"
+                style="font-size: 20px; color: var(--text-dark)"
+              >
+                English Breakfast
+              </h2>
+              <p
+                style="
+                  font-size: 12px;
+                  color: var(--text-muted);
+                  margin-top: 2px;
+                "
+              >
+                📍 Changkat Setol, Changlun
+              </p>
+            </div>
+            <span
+              id="detail-price"
+              style="font-size: 18px; font-weight: 700; color: var(--sage-dark)"
+              >RM 16.00</span
+            >
+          </div>
+
+          <div class="meta-badges">
+            <div>⭐ <strong id="detail-rating">4.9</strong> Rating</div>
+            <div>🔥 <strong id="detail-cal">520 kcal</strong></div>
+            <div>⏱️ <strong id="detail-time">15 min</strong> prep</div>
+          </div>
+
+          <h4
+            style="font-size: 14px; margin-bottom: 6px; color: var(--text-dark)"
+          >
+            Description
+          </h4>
+          <p
+            id="detail-desc"
+            style="
+              font-size: 12.5px;
+              color: var(--text-muted);
+              line-height: 1.6;
+              margin-bottom: 24px;
+            "
+          >
+            A hearty breakfast platter with farm eggs, chicken sausage, baked
+            beans, sautéed mushrooms, and toasted sourdough bread.
+          </p>
+
+          <div style="display: flex; gap: 12px; align-items: center">
+            <div class="qty-control" style="padding: 8px 14px">
+              <button class="qty-btn" onclick="changeDetailQty(-1)">-</button>
+              <span
+                id="detail-qty"
+                style="
+                  font-weight: 600;
+                  font-size: 14px;
+                  min-width: 18px;
+                  text-align: center;
+                "
+                >1</span
+              >
+              <button class="qty-btn" onclick="changeDetailQty(1)">+</button>
+            </div>
+            <button class="btn btn-sage" onclick="addDetailToCart()">
+              Add to Cart
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 5. FAVORITE ==================== -->
+      <div id="screen-favorite" class="screen">
+        <div class="app-header">
+          <button class="header-icon-btn" onclick="switchTab('screen-home')">
+            ←
+          </button>
+          <div style="font-weight: 600; font-size: 16px">Favorite Menu</div>
+          <button class="header-icon-btn" onclick="goScreen('screen-cart')">
+            🛒 <span id="cart-count-fav" class="cart-badge">0</span>
+          </button>
+        </div>
+        <div class="content-pad" id="favorite-page-list"></div>
+      </div>
+
+      <!-- ==================== 6. CART & ORDER SUMMARY ==================== -->
+      <div id="screen-cart" class="screen no-nav">
+        <div class="app-header">
+          <button class="header-icon-btn" onclick="switchTab('screen-home')">
+            ←
+          </button>
+          <div style="font-weight: 600; font-size: 16px">Order Summary</div>
+          <div style="width: 36px"></div>
+        </div>
+
+        <div class="content-pad">
+          <h4
+            style="
+              font-size: 14px;
+              margin-bottom: 10px;
+              color: var(--text-dark);
+            "
+          >
+            Order Details
+          </h4>
+          <div id="cart-items-container"></div>
+
+          <div class="option-box" style="margin-top: 14px">
+            <h4
+              style="
+                font-size: 13px;
+                margin-bottom: 6px;
+                color: var(--text-dark);
+              "
+            >
+              Order Type
+            </h4>
+            <label class="radio-row">
+              <input
+                type="radio"
+                name="orderType"
+                value="Pickup (Collect at café)"
+                checked
+              />
+              <span>Pickup (Collect at café • Est. 15 mins)</span>
+            </label>
+            <label class="radio-row">
+              <input
+                type="radio"
+                name="orderType"
+                value="Delivery (Via Grab / FoodPanda)"
+              />
+              <span>Delivery (Via Grab / FoodPanda)</span>
+            </label>
+          </div>
+
+          <div class="option-box">
+            <h4
+              style="
+                font-size: 13px;
+                margin-bottom: 6px;
+                color: var(--text-dark);
+              "
+            >
+              Payment Method
+            </h4>
+            <label class="radio-row">
+              <input
+                type="radio"
+                name="payMethod"
+                value="DuitNow QR / E-Wallet"
+                checked
+              />
+              <span>DuitNow QR / Touch 'n Go eWallet</span>
+            </label>
+            <label class="radio-row">
+              <input type="radio" name="payMethod" value="Cash at Counter" />
+              <span>Cash at Counter</span>
+            </label>
+          </div>
+
+          <div
+            style="
+              background: var(--white);
+              padding: 14px;
+              border-radius: 16px;
+              margin-bottom: 16px;
+              display: flex;
+              justify-content: space-between;
+              font-weight: 700;
+            "
+          >
+            <span>Total Payment</span>
+            <span id="cart-total-price" style="color: var(--sage-dark)"
+              >RM 0.00</span
+            >
+          </div>
+
+          <button class="btn btn-sage" onclick="submitOrder()">
+            Submit Order
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== 7. MY ORDERS ==================== -->
+      <div id="screen-orders" class="screen">
+        <div class="app-header">
+          <div style="width: 36px"></div>
+          <div style="font-weight: 600; font-size: 16px">My Orders</div>
+          <div style="width: 36px"></div>
+        </div>
+        <div class="content-pad" id="orders-list-container"></div>
+      </div>
+
+      <!-- ==================== 8. FIND US / LOCATION ==================== -->
+      <div id="screen-location" class="screen">
+        <div class="app-header">
+          <button class="header-icon-btn" onclick="switchTab('screen-home')">
+            ←
+          </button>
+          <div style="font-weight: 600; font-size: 16px">Find Us</div>
+          <div style="width: 36px"></div>
+        </div>
+
+        <div class="content-pad">
+          <div class="map-mock">
+            <div class="map-grid-lines"></div>
+            <div
+              style="
+                z-index: 2;
+                text-align: center;
+                background: rgba(255, 255, 255, 0.92);
+                padding: 14px 18px;
+                border-radius: 18px;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+              "
+            >
+              <div style="font-size: 28px">📍</div>
+              <strong style="font-size: 14px; color: var(--text-dark)"
+                >D'aestate Café</strong
+              >
+              <p style="font-size: 11px; color: var(--text-muted)">
+                Changkat Setol, 06010 Changlun, Kedah
+              </p>
+            </div>
+          </div>
+
+          <div class="option-box">
+            <h4 style="font-size: 14px; margin-bottom: 4px">
+              Address & Opening Hours
+            </h4>
+            <p
+              style="
+                font-size: 12px;
+                color: var(--text-muted);
+                line-height: 1.5;
+              "
+            >
+              Lot 12179, Jalan Kampung Darat, Kampung Changkat Setol, 06010
+              Changlun, Kedah.<br />
+              <strong>Open Daily:</strong> 8:00 AM – 4:00 PM
+            </p>
+            <a
+              href="https://maps.google.com/?q=Changkat+Setol+Changlun+Kedah"
+              target="_blank"
+              style="text-decoration: none"
+            >
+              <button class="btn btn-sage" style="margin-top: 12px">
+                Open in Google Maps
+              </button>
+            </a>
+          </div>
+
+          <h4
+            style="font-size: 13px; margin-top: 14px; color: var(--text-dark)"
+          >
+            Connect & Order Platforms
+          </h4>
+          <div class="social-grid">
+            <button
+              class="btn btn-outline"
+              style="font-size: 12px"
+              onclick="showToast('Opening Instagram @daestate.cafe')"
+            >
+              📸 Instagram
+            </button>
+            <button
+              class="btn btn-outline"
+              style="font-size: 12px"
+              onclick="showToast('Opening TikTok @daestate.cafe')"
+            >
+              🎵 TikTok
+            </button>
+            <button
+              class="btn btn-beige"
+              style="font-size: 12px"
+              onclick="showToast('Redirecting to FoodPanda store')"
+            >
+              🐼 FoodPanda
+            </button>
+            <button
+              class="btn btn-beige"
+              style="font-size: 12px"
+              onclick="showToast('Redirecting to GrabFood store')"
+            >
+              🛵 GrabFood
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 9. PROFILE & STAFF DASHBOARD ==================== -->
+      <div id="screen-profile" class="screen">
+        <div class="app-header">
+          <div style="width: 36px"></div>
+          <div style="font-weight: 600; font-size: 16px">Profile</div>
+          <div style="width: 36px"></div>
+        </div>
+
+        <div class="content-pad">
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 14px;
+              background: var(--white);
+              padding: 16px;
+              border-radius: 20px;
+              margin-bottom: 16px;
+              box-shadow: var(--shadow);
+            "
+          >
+            <div
+              style="
+                width: 52px;
+                height: 52px;
+                border-radius: 50%;
+                background: var(--sage);
+                color: white;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 22px;
+                font-weight: 700;
+              "
+            >
+              G
+            </div>
+            <div>
+              <h3
+                id="profile-name"
+                style="font-size: 16px; color: var(--text-dark)"
+              >
+                GroupOneRawr
+              </h3>
+              <p
+                id="profile-role"
+                style="
+                  font-size: 12px;
+                  color: var(--sage-dark);
+                  font-weight: 500;
+                "
+              >
+                Customer Account
+              </p>
+            </div>
+          </div>
+
+          <!-- Toggle Customer / Staff Mode -->
+          <div
+            class="menu-row-item"
+            style="background: var(--sage-light); border: 1px solid var(--sage)"
+            onclick="toggleStaffPanel()"
+          >
+            <span><strong>👩‍🍳 For Shop Owners / Staff Mode</strong></span>
+            <span
+              id="staff-toggle-label"
+              style="font-size: 11px; color: var(--sage-dark); font-weight: 600"
+              >Open Panel →</span
+            >
+          </div>
+
+          <div
+            id="staff-dashboard"
+            style="
+              display: none;
+              background: var(--white);
+              padding: 14px;
+              border-radius: 16px;
+              margin-bottom: 12px;
+              border: 1.5px solid var(--sage);
+            "
+          >
+            <h4
+              style="
+                font-size: 13px;
+                color: var(--sage-dark);
+                margin-bottom: 8px;
+              "
+            >
+              Incoming Orders (Owner: Afiqah Izzati)
+            </h4>
+            <div
+              id="staff-orders-list"
+              style="font-size: 12px; color: var(--text-muted)"
+            >
+              No active customer orders yet.
+            </div>
+          </div>
+
+          <div class="menu-row-item" onclick="switchTab('screen-orders')">
+            <span>🧾 My Order History</span><span>›</span>
+          </div>
+          <div class="menu-row-item" onclick="switchTab('screen-favorite')">
+            <span>❤️ Saved Favorites</span><span>›</span>
+          </div>
+          <div class="menu-row-item" onclick="switchTab('screen-location')">
+            <span>📍 Café Location & Maps</span><span>›</span>
+          </div>
+          <div
+            class="menu-row-item"
+            onclick="showToast('DuitNow QR & Cash enabled')"
+          >
+            <span>💳 Payment Methods</span><span>›</span>
+          </div>
+          <div
+            class="menu-row-item"
+            onclick="goScreen('screen-login')"
+            style="color: var(--danger)"
+          >
+            <span>🚪 Log Out</span><span>›</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== BOTTOM NAVIGATION ==================== -->
+      <nav id="bottom-nav" class="bottom-nav">
+        <button
+          class="nav-item active"
+          data-target="screen-home"
+          onclick="switchTab('screen-home')"
+        >
+          <span style="font-size: 18px">🏠</span><span>Home</span>
+        </button>
+        <button
+          class="nav-item"
+          data-target="screen-favorite"
+          onclick="switchTab('screen-favorite')"
+        >
+          <span style="font-size: 18px">🤍</span><span>Favorite</span>
+        </button>
+        <button
+          class="nav-item"
+          data-target="screen-orders"
+          onclick="switchTab('screen-orders')"
+        >
+          <span style="font-size: 18px">📋</span><span>My Orders</span>
+        </button>
+        <button
+          class="nav-item"
+          data-target="screen-location"
+          onclick="switchTab('screen-location')"
+        >
+          <span style="font-size: 18px">📍</span><span>Find Us</span>
+        </button>
+        <button
+          class="nav-item"
+          data-target="screen-profile"
+          onclick="switchTab('screen-profile')"
+        >
+          <span style="font-size: 18px">👤</span><span>Profile</span>
+        </button>
+      </nav>
+    </div>
+
+    <script>
+      // Sample Menu Data aligned with D'aestate Café Figma
+      const menuItems = [
+        {
+          id: 1,
+          name: "English Breakfast",
+          category: "Food",
+          price: 16.0,
+          rating: "4.9",
+          cal: "520 kcal",
+          time: "15 min",
+          isFav: true,
+          img: "https://images.unsplash.com/photo-1533089860892-a7c6f0a88666?auto=format&fit=crop&w=500&q=80",
+          desc: "A hearty breakfast platter with farm eggs, chicken sausage, baked beans, sautéed mushrooms, and toasted sourdough bread.",
+        },
+        {
+          id: 2,
+          name: "Nasi Goreng Kampung",
+          category: "Food",
+          price: 11.5,
+          rating: "4.8",
+          cal: "480 kcal",
+          time: "12 min",
+          isFav: true,
+          img: "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=500&q=80",
+          desc: "Traditional village-style fried rice served with crispy anchovies, fried egg, fresh cucumber, and homemade sambal.",
+        },
+        {
+          id: 3,
+          name: "Kaya Butter Toast",
+          category: "Food",
+          price: 6.5,
+          rating: "4.9",
+          cal: "310 kcal",
+          time: "8 min",
+          isFav: false,
+          img: "https://images.unsplash.com/photo-1525351484163-7529414342d8?auto=format&fit=crop&w=500&q=80",
+          desc: "Warm toasted artisan bread generously spread with fragrant pandan kaya and cold salted butter.",
+        },
+        {
+          id: 4,
+          name: "Iced Spanish Latte",
+          category: "Ice",
+          price: 10.0,
+          rating: "4.9",
+          cal: "190 kcal",
+          time: "5 min",
+          isFav: true,
+          img: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=500&q=80",
+          desc: "Smooth double-shot espresso blended with fresh chilled milk and a touch of sweet condensed milk.",
+        },
+        {
+          id: 5,
+          name: "Hot Cappuccino",
+          category: "Drinks",
+          price: 9.0,
+          rating: "4.7",
+          cal: "130 kcal",
+          time: "5 min",
+          isFav: false,
+          img: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=500&q=80",
+          desc: "Rich espresso topped with velvety steamed milk foam and a light dusting of cocoa powder.",
+        },
+      ];
+
+      let currentCategory = "All";
+      let cart = [];
+      let orders = [];
+      let selectedItem = menuItems[0];
+      let detailQty = 1;
+
+      // Navigation Functions
+      function goScreen(screenId) {
+        document
+          .querySelectorAll(".screen")
+          .forEach((s) => s.classList.remove("active"));
+        const target = document.getElementById(screenId);
+        target.classList.add("active");
+
+        const nav = document.getElementById("bottom-nav");
+        if (target.classList.contains("no-nav")) {
+          nav.classList.remove("visible");
+        } else {
+          nav.classList.add("visible");
+        }
+
+        if (screenId === "screen-cart") renderCart();
+        if (screenId === "screen-favorite") renderFavoritesPage();
+        if (screenId === "screen-orders") renderOrders();
+      }
+
+      function switchTab(screenId) {
+        goScreen(screenId);
+        document.querySelectorAll(".nav-item").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.target === screenId);
+        });
+      }
+
+      function loginAs(role) {
+        const email =
+          document.getElementById("login-email").value || "GroupOneRawr";
+        document.getElementById("profile-name").innerText = email.split("@")[0];
+        if (role === "staff") {
+          document.getElementById("profile-role").innerText =
+            "Shop Owner / Staff (Afiqah Izzati)";
+          switchTab("screen-profile");
+          document.getElementById("staff-dashboard").style.display = "block";
+          showToast("Logged in as Shop Owner / Staff");
+        } else {
+          document.getElementById("profile-role").innerText =
+            "Customer Account";
+          switchTab("screen-home");
+          showToast("Welcome to D'aestate Café!");
+        }
+      }
+
+      // Render Menu on Home
+      function setCategory(cat, el) {
+        currentCategory = cat;
+        document
+          .querySelectorAll(".pill")
+          .forEach((p) => p.classList.remove("active"));
+        el.classList.add("active");
+        renderMenu();
+      }
+
+      function renderMenu() {
+        const query = document
+          .getElementById("search-input")
+          .value.toLowerCase();
+        const filtered = menuItems.filter((item) => {
+          const matchCat =
+            currentCategory === "All" || item.category === currentCategory;
+          const matchText = item.name.toLowerCase().includes(query);
+          return matchCat && matchText;
+        });
+
+        const favGrid = document.getElementById("favorite-grid");
+        const othersList = document.getElementById("others-list");
+        favGrid.innerHTML = "";
+        othersList.innerHTML = "";
+
+        filtered.forEach((item) => {
+          if (item.isFav) {
+            favGrid.innerHTML += `
+          <div class="fav-card" onclick="openDetails(${item.id})">
+            <img src="${item.img}" alt="${item.name}">
+            <h4>${item.name}</h4>
+            <div class="price-row">
+              <span class="price-tag">RM ${item.price.toFixed(2)}</span>
+              <button class="add-mini-btn" onclick="event.stopPropagation(); addToCart(${item.id}, 1)">+</button>
+            </div>
+          </div>
+        `;
+          } else {
+            othersList.innerHTML += `
+          <div class="list-card" onclick="openDetails(${item.id})">
+            <img src="${item.img}" alt="${item.name}">
+            <div class="list-info">
+              <h4>${item.name}</h4>
+              <p>${item.category} • ⏱️ ${item.time}</p>
+              <span class="price-tag">RM ${item.price.toFixed(2)}</span>
+            </div>
+            <button class="add-mini-btn" onclick="event.stopPropagation(); addToCart(${item.id}, 1)">+</button>
+          </div>
+        `;
+          }
+        });
+      }
+
+      // Details Screen
+      function openDetails(id) {
+        selectedItem = menuItems.find((m) => m.id === id);
+        detailQty = 1;
+        document.getElementById("detail-img").src = selectedItem.img;
+        document.getElementById("detail-name").innerText = selectedItem.name;
+        document.getElementById("detail-price").innerText =
+          `RM ${selectedItem.price.toFixed(2)}`;
+        document.getElementById("detail-rating").innerText =
+          selectedItem.rating;
+        document.getElementById("detail-cal").innerText = selectedItem.cal;
+        document.getElementById("detail-time").innerText = selectedItem.time;
+        document.getElementById("detail-desc").innerText = selectedItem.desc;
+        document.getElementById("detail-qty").innerText = detailQty;
+        document.getElementById("detail-fav-btn").innerText = selectedItem.isFav
+          ? "❤️"
+          : "🤍";
+        goScreen("screen-details");
+      }
+
+      function changeDetailQty(delta) {
+        detailQty = Math.max(1, detailQty + delta);
+        document.getElementById("detail-qty").innerText = detailQty;
+      }
+
+      function toggleDetailFav() {
+        selectedItem.isFav = !selectedItem.isFav;
+        document.getElementById("detail-fav-btn").innerText = selectedItem.isFav
+          ? "❤️"
+          : "🤍";
+        renderMenu();
+        showToast(
+          selectedItem.isFav ? "Added to Favorites" : "Removed from Favorites",
+        );
+      }
+
+      function addDetailToCart() {
+        addToCart(selectedItem.id, detailQty);
+      }
+
+      // Cart & Order Logic
+      function addToCart(id, qty) {
+        const existing = cart.find((c) => c.id === id);
+        if (existing) {
+          existing.qty += qty;
+        } else {
+          const item = menuItems.find((m) => m.id === id);
+          cart.push({ ...item, qty });
+        }
+        updateCartBadges();
+        showToast(`Added ${qty}x to cart`);
+      }
+
+      function updateCartBadges() {
+        const totalCount = cart.reduce((sum, item) => sum + item.qty, 0);
+        document.getElementById("cart-count-home").innerText = totalCount;
+        document.getElementById("cart-count-fav").innerText = totalCount;
+      }
+
+      function renderCart() {
+        const container = document.getElementById("cart-items-container");
+        if (cart.length === 0) {
+          container.innerHTML = `<p style="font-size:13px; color:var(--text-muted); text-align:center; padding:20px 0;">Your cart is empty. Browse our breakfast menu!</p>`;
+          document.getElementById("cart-total-price").innerText = "RM 0.00";
+          return;
+        }
+
+        let total = 0;
+        container.innerHTML = "";
+        cart.forEach((item, idx) => {
+          total += item.price * item.qty;
+          container.innerHTML += `
+        <div class="list-card">
+          <img src="${item.img}" alt="${item.name}">
+          <div class="list-info">
+            <h4>${item.name}</h4>
+            <span class="price-tag">RM ${(item.price * item.qty).toFixed(2)}</span>
+          </div>
+          <div class="qty-control">
+            <button class="qty-btn" onclick="updateCartQty(${idx}, -1)">-</button>
+            <span style="font-size:12px; font-weight:600;">${item.qty}</span>
+            <button class="qty-btn" onclick="updateCartQty(${idx}, 1)">+</button>
+          </div>
+        </div>
+      `;
+        });
+
+        document.getElementById("cart-total-price").innerText =
+          `RM ${total.toFixed(2)}`;
+      }
+
+      function updateCartQty(index, delta) {
+        cart[index].qty += delta;
+        if (cart[index].qty <= 0) cart.splice(index, 1);
+        updateCartBadges();
+        renderCart();
+      }
+
+      function submitOrder() {
+        if (cart.length === 0) {
+          showToast("Please add items before ordering!");
+          return;
+        }
+        const orderType = document.querySelector(
+          'input[name="orderType"]:checked',
+        ).value;
+        const payMethod = document.querySelector(
+          'input[name="payMethod"]:checked',
+        ).value;
+        const total = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+
+        const newOrder = {
+          id: "DA-" + Math.floor(1000 + Math.random() * 9000),
+          items: cart.map((i) => `${i.qty}x ${i.name}`).join(", "),
+          total: total.toFixed(2),
+          type: orderType,
+          payment: payMethod,
+          status: "Preparing (Est. 15 mins)",
+        };
+
+        orders.unshift(newOrder);
+        cart = [];
+        updateCartBadges();
+        renderStaffOrders();
+        showToast("Order submitted! Kitchen is preparing.");
+        switchTab("screen-orders");
+      }
+
+      function renderOrders() {
+        const container = document.getElementById("orders-list-container");
+        if (orders.length === 0) {
+          container.innerHTML = `
+        <div style="text-align:center; padding:60px 20px; color:var(--text-muted);">
+          <div style="font-size:48px; margin-bottom:10px;">🧾</div>
+          <h4>No Orders Yet</h4>
+          <p style="font-size:12px; margin-top:4px;">Your active and past orders will appear here.</p>
+        </div>
+      `;
+          return;
+        }
+
+        container.innerHTML = orders
+          .map(
+            (o) => `
+      <div class="option-box">
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <strong>Order #${o.id}</strong>
+          <span class="status-badge ${o.status.includes("Ready") ? "status-ready" : "status-preparing"}">${o.status}</span>
+        </div>
+        <p style="font-size:12px; color:var(--text-dark); margin-bottom:4px;">${o.items}</p>
+        <p style="font-size:11px; color:var(--text-muted);">${o.type} • ${o.payment}</p>
+        <div style="margin-top:8px; font-weight:700; color:var(--sage-dark); font-size:13px;">Total: RM ${o.total}</div>
+      </div>
+    `,
+          )
+          .join("");
+      }
+
+      function renderFavoritesPage() {
+        const favs = menuItems.filter((m) => m.isFav);
+        const container = document.getElementById("favorite-page-list");
+        if (favs.length === 0) {
+          container.innerHTML = `<p style="text-align:center; color:var(--text-muted); margin-top:40px;">No favorite items saved yet.</p>`;
+          return;
+        }
+        container.innerHTML = favs
+          .map(
+            (item) => `
+      <div class="list-card" onclick="openDetails(${item.id})">
+        <img src="${item.img}" alt="${item.name}">
+        <div class="list-info">
+          <h4>${item.name}</h4>
+          <span class="price-tag">RM ${item.price.toFixed(2)}</span>
+        </div>
+        <button class="add-mini-btn" onclick="event.stopPropagation(); addToCart(${item.id}, 1)">+</button>
+      </div>
+    `,
+          )
+          .join("");
+      }
+
+      // Staff / Owner Panel Functions
+      function toggleStaffPanel() {
+        const panel = document.getElementById("staff-dashboard");
+        panel.style.display = panel.style.display === "none" ? "block" : "none";
+        renderStaffOrders();
+      }
+
+      function renderStaffOrders() {
+        const box = document.getElementById("staff-orders-list");
+        if (orders.length === 0) {
+          box.innerHTML = "No active customer orders yet.";
+          return;
+        }
+        box.innerHTML = orders
+          .map(
+            (o, idx) => `
+      <div style="border-bottom:1px solid #eee; padding:8px 0;">
+        <div><strong>#${o.id}</strong> — RM ${o.total}</div>
+        <div style="font-size:11px;">${o.items}</div>
+        <div style="margin-top:6px; display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:11px; font-weight:600;">${o.status}</span>
+          <button class="btn-sage" style="border:none; padding:4px 10px; border-radius:12px; font-size:11px; cursor:pointer;" onclick="markOrderReady(${idx})">Mark Ready</button>
+        </div>
+      </div>
+    `,
+          )
+          .join("");
+      }
+
+      function markOrderReady(idx) {
+        orders[idx].status = "Ready for Pickup / Delivery";
+        renderStaffOrders();
+        renderOrders();
+        showToast(`Order #${orders[idx].id} marked as Ready!`);
+      }
+
+      // System Feedback Toast
+      function showToast(msg) {
+        const toast = document.getElementById("toast");
+        toast.innerText = msg;
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 2200);
+      }
+
+      // Initialize
+      renderMenu();
+    </script>
+  </body>
+</html>
